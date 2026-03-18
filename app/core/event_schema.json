@@ -1,0 +1,177 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "SentinelAI Sandbox Event Schema",
+  "description": "Standardized schema for all events captured during sandbox execution",
+  "definitions": {
+    "event": {
+      "type": "object",
+      "required": ["event_id", "timestamp", "event_type", "category", "severity"],
+      "properties": {
+        "event_id": {
+          "type": "string",
+          "description": "Unique identifier for this event"
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "ISO 8601 timestamp when event occurred"
+        },
+        "event_type": {
+          "type": "string",
+          "enum": ["process_created", "process_terminated", "file_created", "file_modified", "file_deleted", "network_connection", "persistence_attempt", "registry_modified"],
+          "description": "Type of event"
+        },
+        "category": {
+          "type": "string",
+          "enum": ["process", "file", "network", "persistence", "registry"],
+          "description": "Event category"
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["low", "medium", "high", "critical"],
+          "description": "Severity level of the event"
+        },
+        "details": {
+          "type": "object",
+          "description": "Event-specific details"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "required": ["scan_id", "file_info", "execution_info", "events", "summary"],
+  "properties": {
+    "scan_id": {
+      "type": "string",
+      "description": "Unique identifier for this scan session"
+    },
+    "file_info": {
+      "type": "object",
+      "required": ["path", "name", "size", "hash"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "description": "Full path to the scanned file"
+        },
+        "name": {
+          "type": "string",
+          "description": "File name"
+        },
+        "size": {
+          "type": "integer",
+          "description": "File size in bytes"
+        },
+        "hash": {
+          "type": "string",
+          "description": "SHA256 hash of the file"
+        },
+        "type": {
+          "type": "string",
+          "description": "File extension/type"
+        }
+      }
+    },
+    "execution_info": {
+      "type": "object",
+      "required": ["start_time", "end_time", "duration", "timeout", "exit_code"],
+      "properties": {
+        "start_time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Execution start timestamp"
+        },
+        "end_time": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Execution end timestamp"
+        },
+        "duration": {
+          "type": "number",
+          "description": "Execution duration in seconds"
+        },
+        "timeout": {
+          "type": "number",
+          "description": "Configured timeout in seconds"
+        },
+        "exit_code": {
+          "type": ["integer", "null"],
+          "description": "Process exit code"
+        },
+        "pid": {
+          "type": "integer",
+          "description": "Main process ID"
+        },
+        "terminated_forcefully": {
+          "type": "boolean",
+          "description": "Whether process was forcefully terminated"
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/event"
+      },
+      "description": "Chronological list of all captured events"
+    },
+    "summary": {
+      "type": "object",
+      "required": ["total_events", "processes_created", "files_modified", "network_connections", "persistence_attempts"],
+      "properties": {
+        "total_events": {
+          "type": "integer",
+          "description": "Total number of events captured"
+        },
+        "processes_created": {
+          "type": "integer",
+          "description": "Number of child processes created"
+        },
+        "files_modified": {
+          "type": "integer",
+          "description": "Number of file system changes"
+        },
+        "network_connections": {
+          "type": "integer",
+          "description": "Number of network connections established"
+        },
+        "persistence_attempts": {
+          "type": "integer",
+          "description": "Number of persistence mechanism attempts"
+        },
+        "file_write_burst": {
+          "type": "boolean",
+          "description": "Whether rapid file writing was detected (ransomware indicator)"
+        }
+      }
+    },
+    "risk_indicators": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["indicator", "severity", "description"],
+        "properties": {
+          "indicator": {
+            "type": "string",
+            "description": "Risk indicator name"
+          },
+          "severity": {
+            "type": "string",
+            "enum": ["low", "medium", "high", "critical"]
+          },
+          "description": {
+            "type": "string",
+            "description": "Human-readable description"
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Event IDs supporting this indicator"
+          }
+        }
+      },
+      "description": "Detected risk indicators and their evidence"
+    }
+  }
+}
