@@ -39,14 +39,34 @@ venv.bak/
 .env
 
 # Reports and Data
-reports/*
-!reports/.gitkeep
 data/logs/*
 !data/logs/.gitkeep
 data/quarantine/*
 !data/quarantine/.gitkeep
-data/samples/*
-!data/samples/.gitkeep
 
 # macOS
 .DS_Store
+
+# Presentation and Reference files (Excluded for Github)
+*.pptx
+*.ppt
+*.key
+*.pdf
+1.png
+2.png
+
+# Reports and Data (Allow pushing the generated batch)
+!reports/*.html
+!reports/*.json
+!data/samples/*.exe
+!data/samples/*.dll
+!data/samples/*.py
+!data/samples/*.c
+!data/samples/macho_sim
+
+# Exclude bulky internal data
+.wine/
+*.log
+data/samples/.wine/
+data/samples/*.log
+data/samples/lockbit_out

@@ -21,6 +21,7 @@ from .persistence_monitor import PersistenceMonitor
 from .config_monitor import ConfigMonitor
 from .html_report_generator import HTMLReportGenerator
 from .suspicious_behavior_detector import SuspiciousBehaviorDetector
+from .malware_classifier import MalwareClassifier
 from .config import (
     EXECUTION_TIMEOUT,
     PROCESS_POLL_INTERVAL,
@@ -57,6 +58,7 @@ class RuntimeObserver:
         self.config_monitor: Optional[ConfigMonitor] = None
         self.shared_observer: Optional[Observer] = None
         self.html_report_path: Optional[Path] = None
+        self.classifier = MalwareClassifier()
         
     def observe(self, file_path: str) -> Dict[str, Any]:
         """
@@ -114,15 +116,25 @@ class RuntimeObserver:
         runner_thread = threading.Thread(target=run_sandbox)
         runner_thread.start()
         
-        # Wait briefly for process to start
-        time.sleep(0.5)
+        # Wait for process to start (with a timeout)
+        start_wait = time.time()
+        while not self.runner.pid and time.time() - start_wait < 5.0:
+            if not runner_thread.is_alive():
+                break
+            time.sleep(0.1)
         
         # If execution failed immediately or couldn't get PID
         if not self.runner.pid:
             runner_thread.join()
-            logger.error(f"❌ Execution failed to start or PID not available")
+            error_msg = exec_result.get("error", "PID not available")
+            logger.error(f"❌ Execution failed to start: {error_msg}")
+            
+            # Check for Docker specific errors
+            if "docker" in error_msg.lower():
+                logger.error("💡 Tip: Make sure Docker is running and the 'sentinelai-sandbox' image is built.")
+            
             self.file_monitor.stop_monitoring()
-            return self._generate_error_report(file_info, exec_result if exec_result else {"error": "Failed to start process"})
+            return self._generate_error_report(file_info, exec_result if exec_result else {"error": error_msg})
         
         pid = self.runner.pid
         
@@ -225,8 +237,61 @@ class RuntimeObserver:
         suspicious_behaviors = behavior_detector.check_behaviors(report)
         behavior_summary = behavior_detector.get_summary()
         
-        # Generate simple threat assessment based on behaviors
-        threat_assessment = self._generate_threat_assessment(suspicious_behaviors, behavior_summary)
+        # Generate professional threat assessment
+        raw_summary = dict(report.get("summary", {}))
+        
+        # ── Step 1: Static string analysis (works even when network is blocked) ──
+        static_data = {}
+        try:
+            from .static_analyzer import StaticStringAnalyzer
+            from .config import DOCKER_IMAGE_NAME
+            analyzer = StaticStringAnalyzer()
+            static_data = analyzer.analyze(file_path, docker_image=DOCKER_IMAGE_NAME)
+            raw_summary["_static_data"] = static_data
+        except Exception as e:
+            logger.warning(f"⚠️ Static analysis failed: {e}")
+
+        # ── Step 2: Strace dynamic analysis (real syscalls from inside Docker) ──
+        strace_data = {}
+        strace_log = exec_result.get("strace_log_path", "")
+        if strace_log:
+            try:
+                from .strace_parser import StraceParser
+                parser = StraceParser()
+                strace_data = parser.parse_log(strace_log)
+                
+                raw_summary["files_modified"]      = strace_data.get("files_modified", 0)
+                raw_summary["network_connections"]  = max(raw_summary.get("network_connections", 0), strace_data.get("network_connections", 0))
+                raw_summary["processes_created"]    = strace_data.get("processes_created", 0)
+                raw_summary["persistence_attempts"] = max(raw_summary.get("persistence_attempts", 0), strace_data.get("persistence_attempts", 0))
+                raw_summary["executable_creation"]  = raw_summary.get("executable_creation", False) or strace_data.get("executable_creation", False)
+                raw_summary["file_write_burst"]     = strace_data.get("file_write_burst", False)
+                raw_summary["_strace_details"]      = {
+                    "suspicious_files":   strace_data.get("_suspicious_files", []),
+                    "execve_calls":       strace_data.get("_execve_calls", []),
+                    "persistence_paths":  strace_data.get("_persistence_paths", []),
+                }
+                raw_summary["_strace_total_lines"] = strace_data.get("total_events", 0)
+
+                import os
+                if os.path.exists(strace_log):
+                    os.remove(strace_log)
+            except Exception as e:
+                logger.warning(f"⚠️ Strace parsing failed: {e}")
+
+        # ── Step 3: Let static type override dynamic when network is blocked ──
+        # (e.g. AgentTesla can't call home → strace shows dropper, but strings say spyware)
+        if static_data.get("dominant_static_type") and static_data.get("dominant_static_score", 0) >= 5:
+            raw_summary["_static_type_hint"]  = static_data["dominant_static_type"]
+            raw_summary["_static_type_score"] = static_data["dominant_static_score"]
+            raw_summary["_detected_family"]   = static_data.get("detected_family")
+
+        threat_assessment = self._generate_threat_assessment(suspicious_behaviors, behavior_summary, raw_summary)
+        
+        # Sync the accurate strace metrics back into the final report summary
+        report["summary"]["files_modified"] = raw_summary.get("files_modified", 0)
+        report["summary"]["network_connections"] = raw_summary.get("network_connections", 0)
+        report["summary"]["processes_created"] = raw_summary.get("processes_created", 0)
         
         # Add behavior analysis to report
         report["suspicious_behaviors"] = {
@@ -259,141 +324,77 @@ class RuntimeObserver:
         return report
     
     def _generate_threat_assessment(
+
         self, 
         suspicious_behaviors: List[Dict[str, Any]],
-        behavior_summary: Dict[str, Any]
+        behavior_summary: Dict[str, Any],
+        raw_summary: Dict[str, Any]
     ) -> Dict[str, Any]:
-        """Generate simple threat assessment based on detected behaviors"""
+        """Use MalwareClassifier to generate professional threat assessment"""
         
-        if not suspicious_behaviors:
-            return {
-                "threat_level": "Safe",
-                "risk_score": 0,
-                "confidence": 95,
-                "malware_type": "Benign",
-                "by_category": {},
-                "description": "No malicious behavior detected during sandbox execution",
-                "impact": "This file appears safe based on observed behavior",
-                "recommendations": [
-                    "✅ File appears safe to use",
-                    "💡 Always verify files from trusted sources",
-                    "🔄 Keep antivirus definitions updated"
-                ]
-            }
-        
-        # Calculate threat level based on severity
-        severity_weights = {"critical": 10, "high": 5, "medium": 2, "low": 1}
-        risk_score = sum(severity_weights.get(b["severity"], 0) for b in suspicious_behaviors)
-        risk_score = min(100, risk_score * 2)  # Scale to 0-100
-        
-        critical_count = behavior_summary["by_severity"].get("critical", 0)
-        high_count = behavior_summary["by_severity"].get("high", 0)
-        category_counts = behavior_summary["by_category"]
-        unique_categories = len([c for c, count in category_counts.items() if count > 0])
-        
-        # Determine threat level
-        if critical_count >= 2 or risk_score >= 80:
-            threat_level = "Critical"
-        elif critical_count >= 1 or high_count >= 3 or risk_score >= 50:
-            threat_level = "High"
-        elif high_count >= 1 or risk_score >= 30:
-            threat_level = "Medium"
-        else:
-            threat_level = "Low"
-
-        # Calculate Dynamic Confidence
-        # Base confidence starts at 60% for any detected threat
-        confidence = 60.0
-        
-        # 1. Category weighting (+8% per unique category detected)
-        confidence += (unique_categories * 8.0)
-        
-        # 2. Severity weighting (+10% if predominant severity is high/critical)
-        severity_ratio = (critical_count + high_count) / len(suspicious_behaviors)
-        confidence += (severity_ratio * 15.0)
-        
-        # 3. Risk score weighting
-        confidence += (risk_score / 10.0)
-        
-        # Cap at 99% (never 100% in security analysis)
-        confidence = min(99.0, round(confidence, 1))
-        
-        # Determine malware type based on behavior categories
-        category_counts = behavior_summary["by_category"]
-        malware_type = "Unknown Malware"
-        impact = "Potentially malicious activity detected"
-        
-        # Classify based on dominant behavior category
-        if category_counts.get("file", 0) >= 2:
-            malware_type = "Ransomware"
-            impact = "This file exhibits ransomware-like behavior including rapid file modifications and potential encryption activities"
-        elif category_counts.get("network", 0) >= 2:
-            if any(b["key"] == "c2_communication" for b in suspicious_behaviors):
-                malware_type = "Trojan/Backdoor"
-                impact = "This file attempts to establish command & control communication with external servers"
-            else:
-                malware_type = "Downloader/Spyware"
-                impact = "This file establishes network connections and may download additional malware or exfiltrate data"
-        elif category_counts.get("process", 0) >= 2:
-            malware_type = "Trojan"
-            impact = "This file exhibits trojan-like behavior including process manipulation and potential code injection"
-        elif category_counts.get("persistence", 0) >= 1:
-            malware_type = "Persistent Malware"
-            impact = "This file attempts to establish persistence mechanisms to survive system reboots"
-        elif category_counts.get("anti_analysis", 0) >= 1:
-            malware_type = "Evasive Malware"
-            impact = "This file attempts to detect and evade analysis tools and sandboxes"
-        
-        # Generate recommendations based on threat level
-        if threat_level in ["Critical", "High"]:
-            recommendations = [
-                "🚨 DO NOT execute this file on production systems",
-                "🗑️ Delete the file immediately",
-                "🛡️ Run a full system scan with updated antivirus",
-                "🔐 Change passwords if the file was already executed",
-                "📞 Report to security team if in corporate environment"
-            ]
-        elif threat_level == "Medium":
-            recommendations = [
-                "⚠️ Exercise extreme caution with this file",
-                "🔍 Investigate the file source thoroughly",
-                "🛡️ Run additional security scans",
-                "🚫 Do not execute without proper authorization"
-            ]
-        else:
-            recommendations = [
-                "⚠️ Some suspicious activity detected",
-                "🔍 Verify the file source",
-                "🛡️ Consider running additional scans",
-                "💡 Proceed with caution"
-            ]
-        
-        # Get top 3 detected behaviors for description
-        top_behaviors = sorted(
-            suspicious_behaviors, 
-            key=lambda b: severity_weights.get(b["severity"], 0),
-            reverse=True
-        )[:3]
-        
-        behavior_descriptions = [f"• {b['name']}" for b in top_behaviors]
-        description = f"Detected {len(suspicious_behaviors)} suspicious behaviors:\n" + "\n".join(behavior_descriptions)
-        
-        return {
-            "threat_level": threat_level,
-            "risk_score": risk_score,
-            "confidence": confidence,
-            "malware_type": malware_type,
-            "by_category": category_counts,
-            "description": description,
-            "impact": impact,
-            "recommendations": recommendations if threat_level != "Safe" else [
-                "✅ File appears safe to use",
-                "💡 Always verify files from trusted sources"
-            ],
-            "detected_behaviors": len(suspicious_behaviors),
-            "by_severity": behavior_summary["by_severity"],
-            "by_category": behavior_summary["by_category"]
+        # Build summary for classifier — include ALL metadata keys (prefixed with _)
+        # so the classifier can use static analysis hints, strace line counts, etc.
+        report_summary = {
+            "total_events":         raw_summary.get("total_events", 0),
+            "file_write_burst":     raw_summary.get("file_write_burst", False),
+            "files_modified":       raw_summary.get("files_modified", 0),
+            "network_connections":  raw_summary.get("network_connections", 0),
+            "processes_created":    raw_summary.get("processes_created", 0),
+            "persistence_attempts": (raw_summary.get("persistence_attempts", 0) or 0) + (
+                1 if any(b["category"] == "persistence" for b in suspicious_behaviors) else 0
+            ),
+            "vm_detection":         any(b["key"] == "vm_detection" for b in suspicious_behaviors),
+            "debugger_detection":   any(b["key"] == "debugger_detection" for b in suspicious_behaviors),
+            "executable_creation":  (
+                any(b["key"] == "executable_creation" for b in suspicious_behaviors)
+                or raw_summary.get("executable_creation", False)
+            ),
+            # ── Forward all metadata keys (static analysis, strace data) ──────────
+            "_static_type_hint":  raw_summary.get("_static_type_hint"),
+            "_static_type_score": raw_summary.get("_static_type_score", 0),
+            "_detected_family":   raw_summary.get("_detected_family"),
+            "_static_data":       raw_summary.get("_static_data", {}),
+            "_strace_total_lines":raw_summary.get("_strace_total_lines", 0),
+            "_strace_details":    raw_summary.get("_strace_details", {}),
         }
+        
+        # Use professional classifier — it now computes unique confidence per file
+        malware_type_key, classification = self.classifier.classify({"summary": report_summary})
+        threat_info = self.classifier.get_threat_level(malware_type_key)
+        recommendations = self.classifier.generate_recommendations(malware_type_key, {})
+        
+        # Use the classifier's unique per-file confidence directly
+        confidence = classification["confidence"]
+            
+        # Professional description
+        if malware_type_key == "benign":
+            description = "No significant malicious behavior detected during sandbox execution."
+        else:
+            family_str = f" [{classification.get('detected_family')}]" if classification.get("detected_family") else ""
+            description = f"Detected {len(suspicious_behaviors)} suspicious behaviors indicating a {classification['info']['name']}{family_str} threat."
+            if suspicious_behaviors:
+                top_3 = sorted(
+                    suspicious_behaviors,
+                    key=lambda x: {"critical": 4, "high": 3, "medium": 2, "low": 1}.get(x["severity"], 0),
+                    reverse=True
+                )[:3]
+                description += "\nTop indicators:\n" + "\n".join([f"• {b['name']}" for b in top_3])
+
+        return {
+            "threat_level":      threat_info["label"],
+            "risk_score":        classification["confidence"],  # raw score from classifier
+            "confidence":        round(confidence, 1),
+            "malware_type":      classification["info"]["name"],
+            "detected_family":   classification.get("detected_family"),
+            "description":       description,
+            "impact":            classification["info"]["impact"],
+            "recommendations":   recommendations,
+            "detected_behaviors":len(suspicious_behaviors),
+            "matched_behaviors": classification.get("matched_behaviors", []),
+            "by_severity":       behavior_summary["by_severity"],
+            "by_category":       behavior_summary["by_category"],
+        }
+
 
     
     def _get_file_info(self, file_path: Path) -> Dict[str, Any]:
@@ -579,9 +580,9 @@ class RuntimeObserver:
     
     def _save_report(self, report: Dict[str, Any]) -> Path:
         """Save report to JSON file and generate HTML version"""
-        # Clean old reports first
-        logger.info("\n🧹 Cleaning old reports...")
-        self._cleanup_old_reports()
+        # Clean old reports - disabled to allow multiple reports to persist
+        # logger.info("\n🧹 Cleaning old reports...")
+        # self._cleanup_old_reports()
         
         timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
         filename = f"sandbox_report_{timestamp}_{self.scan_id[:8]}"

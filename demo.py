@@ -47,8 +47,8 @@ def main():
     
     file_path = sys.argv[1]
     
-    # Create observer with 15 second timeout
-    observer = RuntimeObserver(timeout=15)
+    # Create observer with 60 second timeout for "Deep Scan"
+    observer = RuntimeObserver(timeout=60)
     
     # Run observation
     report = observer.observe(file_path)

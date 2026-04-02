@@ -1,0 +1,262 @@
+{
+  "scan_id": "beefb5ab-b8df-4869-8aea-c060c09c9722",
+  "file_info": {
+    "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/downloader_sim.py",
+    "name": "downloader_sim.py",
+    "size": 1549,
+    "hash": "86c48e68fd0586ed86e67a90b60d24ead255f8722b6e888d266d93b91fbf61f9",
+    "type": ".py"
+  },
+  "execution_info": {
+    "start_time": "2026-04-02T13:47:13.618812",
+    "end_time": "2026-04-02T13:47:13.945422",
+    "duration": 0.326599,
+    "timeout": 60,
+    "exit_code": 0,
+    "pid": 34810,
+    "terminated_forcefully": false
+  },
+  "events": [
+    {
+      "event_id": "24a663b0-c084-42f1-8f7b-1ce871cd5b4b",
+      "timestamp": "2026-04-02T13:47:13.766275",
+      "event_type": "file_created",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "1ca87671-fbe8-44a1-ab21-7391a04f7334",
+      "timestamp": "2026-04-02T13:47:13.766335",
+      "event_type": "file_created",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "aac6d0b1-e380-496f-b588-3ee965d8a033",
+      "timestamp": "2026-04-02T13:47:13.823478",
+      "event_type": "process_created",
+      "category": "process",
+      "severity": "low",
+      "details": {
+        "pid": 34810,
+        "name": "docker",
+        "cmdline": "docker run --rm --name sentinel-analysis-1775117833 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 python3 /Users/tanishhh/Desktop/SentinelAI/data/samples/downloader_sim.py /samples/downloader_sim.py >/dev/null 2>&1 || true",
+        "parent_pid": 34808,
+        "create_time": "2026-04-02T13:47:13.618950",
+        "is_root": true
+      }
+    },
+    {
+      "event_id": "969e1d0d-77aa-4050-b845-aad848b4ac31",
+      "timestamp": "2026-04-02T13:47:13.920681",
+      "event_type": "file_modified",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "efe13f15-36bd-4b31-a684-6c00bc3642d3",
+      "timestamp": "2026-04-02T13:47:13.920741",
+      "event_type": "file_modified",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    }
+  ],
+  "summary": {
+    "total_events": 5,
+    "processes_created": 0,
+    "files_modified": 0,
+    "network_connections": 0,
+    "dns_queries": 0,
+    "persistence_attempts": 0,
+    "config_changes": 0,
+    "file_write_burst": false
+  },
+  "risk_indicators": [],
+  "detailed_summaries": {
+    "process": {
+      "total_processes": 1,
+      "processes_created": 0,
+      "processes_terminated": 0,
+      "process_tree": [
+        {
+          "pid": 34810,
+          "name": "docker",
+          "cmdline": "docker run --rm --name sentinel-analysis-1775117833 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 python3 /Users/tanishhh/Desktop/SentinelAI/data/samples/downloader_sim.py /samples/downloader_sim.py >/dev/null 2>&1 || true",
+          "parent_pid": 34808,
+          "create_time": "2026-04-02T13:47:13.618950",
+          "is_root": true
+        }
+      ]
+    },
+    "file": {
+      "total_file_events": 4,
+      "files_created": 2,
+      "files_modified": 2,
+      "files_deleted": 0,
+      "file_write_burst_detected": false
+    },
+    "network": {
+      "total_connections": 0,
+      "unique_remote_ips": 0,
+      "remote_ips": [],
+      "unique_hostnames": [],
+      "dns_queries": 0,
+      "outbound_connections": 0,
+      "inbound_connections": 0
+    },
+    "persistence": {
+      "total_persistence_attempts": 0,
+      "startup_files_created": 0,
+      "startup_files_modified": 0,
+      "monitored_locations": [
+        "/Users/tanishhh/Library/LaunchAgents",
+        "/Library/LaunchAgents",
+        "/Library/LaunchDaemons",
+        "/Users/tanishhh/.config/autostart"
+      ]
+    },
+    "config": {
+      "total_config_changes": 0,
+      "files_created": 0,
+      "files_modified": 0,
+      "by_extension": {}
+    }
+  },
+  "suspicious_behaviors": {
+    "total_detected": 2,
+    "behaviors": [
+      {
+        "id": 5,
+        "key": "hidden_file_creation",
+        "name": "Hidden File Creation",
+        "description": "Created hidden files or folders",
+        "severity": "medium",
+        "category": "file_system",
+        "timestamp": "2026-04-02T13:47:14.341655",
+        "details": {
+          "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log"
+        }
+      },
+      {
+        "id": 20,
+        "key": "vm_detection",
+        "name": "VM/Sandbox Detection",
+        "description": "Attempted to detect virtual machine or sandbox",
+        "severity": "medium",
+        "category": "anti_analysis",
+        "timestamp": "2026-04-02T13:47:14.342194",
+        "details": {
+          "pid": 34810,
+          "name": "docker",
+          "cmdline": "docker run --rm --name sentinel-analysis-1775117833 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 python3 /Users/tanishhh/Desktop/SentinelAI/data/samples/downloader_sim.py /samples/downloader_sim.py >/dev/null 2>&1 || true",
+          "parent_pid": 34808,
+          "create_time": "2026-04-02T13:47:13.618950",
+          "is_root": true
+        }
+      }
+    ],
+    "summary": {
+      "total_detected": 2,
+      "behaviors": [
+        {
+          "id": 5,
+          "key": "hidden_file_creation",
+          "name": "Hidden File Creation",
+          "description": "Created hidden files or folders",
+          "severity": "medium",
+          "category": "file_system",
+          "timestamp": "2026-04-02T13:47:14.341655",
+          "details": {
+            "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log"
+          }
+        },
+        {
+          "id": 20,
+          "key": "vm_detection",
+          "name": "VM/Sandbox Detection",
+          "description": "Attempted to detect virtual machine or sandbox",
+          "severity": "medium",
+          "category": "anti_analysis",
+          "timestamp": "2026-04-02T13:47:14.342194",
+          "details": {
+            "pid": 34810,
+            "name": "docker",
+            "cmdline": "docker run --rm --name sentinel-analysis-1775117833 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 python3 /Users/tanishhh/Desktop/SentinelAI/data/samples/downloader_sim.py /samples/downloader_sim.py >/dev/null 2>&1 || true",
+            "parent_pid": 34808,
+            "create_time": "2026-04-02T13:47:13.618950",
+            "is_root": true
+          }
+        }
+      ],
+      "by_severity": {
+        "critical": 0,
+        "high": 0,
+        "medium": 2,
+        "low": 0
+      },
+      "by_category": {
+        "process": 0,
+        "file": 1,
+        "network": 0,
+        "persistence": 0,
+        "anti_analysis": 1
+      }
+    }
+  },
+  "threat_assessment": {
+    "threat_level": "HIGH RISK",
+    "risk_score": 95,
+    "confidence": 95,
+    "malware_type": "Downloader/Dropper",
+    "detected_family": null,
+    "description": "Detected 2 suspicious behaviors indicating a Downloader/Dropper threat.\nTop indicators:\n\u2022 Hidden File Creation\n\u2022 VM/Sandbox Detection",
+    "impact": "Could download more dangerous malware onto your computer without your knowledge",
+    "recommendations": [
+      "\u26a0\ufe0f This file attempts to download additional software",
+      "\ud83c\udf10 Block network access for this file",
+      "\ud83d\uddd1\ufe0f Delete this file and scan for other malware"
+    ],
+    "detected_behaviors": 2,
+    "matched_behaviors": [
+      "Static PE analysis confirms downloader behavior"
+    ],
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "by_category": {
+      "process": 0,
+      "file": 1,
+      "network": 0,
+      "persistence": 0,
+      "anti_analysis": 1
+    }
+  },
+  "generated_at": "2026-04-02T13:47:14.388680"
+}

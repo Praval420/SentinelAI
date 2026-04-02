@@ -1,0 +1,264 @@
+{
+  "scan_id": "74d62755-821c-43c6-b657-db9256e72f92",
+  "file_info": {
+    "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/Lockbit.exe",
+    "name": "Lockbit.exe",
+    "size": 900464,
+    "hash": "47c6ba872eea70cf59233fabbdb6d1978cfc7c5602d4710b4f3d123e91f91822",
+    "type": ".exe"
+  },
+  "execution_info": {
+    "start_time": "2026-04-02T13:50:36.064621",
+    "end_time": "2026-04-02T13:50:38.001630",
+    "duration": 1.936999,
+    "timeout": 60,
+    "exit_code": 0,
+    "pid": 35929,
+    "terminated_forcefully": false
+  },
+  "events": [
+    {
+      "event_id": "5d5d83e0-d6e4-4bad-a5f1-89b93984f5ff",
+      "timestamp": "2026-04-02T13:50:36.201769",
+      "event_type": "file_created",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "c027c3c4-db1d-4829-b7fe-d35af99370c8",
+      "timestamp": "2026-04-02T13:50:36.201881",
+      "event_type": "file_created",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "faa06821-62d8-4f12-b812-5c0c9182a6fd",
+      "timestamp": "2026-04-02T13:50:36.271559",
+      "event_type": "process_created",
+      "category": "process",
+      "severity": "low",
+      "details": {
+        "pid": 35929,
+        "name": "docker",
+        "cmdline": "docker run --rm --name sentinel-analysis-1775118036 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 wine /Users/tanishhh/Desktop/SentinelAI/data/samples/Lockbit.exe /samples/Lockbit.exe >/dev/null 2>&1 || true",
+        "parent_pid": 35927,
+        "create_time": "2026-04-02T13:50:36.064746",
+        "is_root": true
+      }
+    },
+    {
+      "event_id": "ff313de6-7cc9-4b40-ac7e-6c4a2c81ef7c",
+      "timestamp": "2026-04-02T13:50:37.988732",
+      "event_type": "file_modified",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "416adefb-7045-4534-b41e-d28817fc715b",
+      "timestamp": "2026-04-02T13:50:37.988797",
+      "event_type": "file_modified",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    }
+  ],
+  "summary": {
+    "total_events": 5,
+    "processes_created": 0,
+    "files_modified": 0,
+    "network_connections": 0,
+    "dns_queries": 0,
+    "persistence_attempts": 0,
+    "config_changes": 0,
+    "file_write_burst": false
+  },
+  "risk_indicators": [],
+  "detailed_summaries": {
+    "process": {
+      "total_processes": 1,
+      "processes_created": 0,
+      "processes_terminated": 0,
+      "process_tree": [
+        {
+          "pid": 35929,
+          "name": "docker",
+          "cmdline": "docker run --rm --name sentinel-analysis-1775118036 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 wine /Users/tanishhh/Desktop/SentinelAI/data/samples/Lockbit.exe /samples/Lockbit.exe >/dev/null 2>&1 || true",
+          "parent_pid": 35927,
+          "create_time": "2026-04-02T13:50:36.064746",
+          "is_root": true
+        }
+      ]
+    },
+    "file": {
+      "total_file_events": 4,
+      "files_created": 2,
+      "files_modified": 2,
+      "files_deleted": 0,
+      "file_write_burst_detected": false
+    },
+    "network": {
+      "total_connections": 0,
+      "unique_remote_ips": 0,
+      "remote_ips": [],
+      "unique_hostnames": [],
+      "dns_queries": 0,
+      "outbound_connections": 0,
+      "inbound_connections": 0
+    },
+    "persistence": {
+      "total_persistence_attempts": 0,
+      "startup_files_created": 0,
+      "startup_files_modified": 0,
+      "monitored_locations": [
+        "/Users/tanishhh/Library/LaunchAgents",
+        "/Library/LaunchAgents",
+        "/Library/LaunchDaemons",
+        "/Users/tanishhh/.config/autostart"
+      ]
+    },
+    "config": {
+      "total_config_changes": 0,
+      "files_created": 0,
+      "files_modified": 0,
+      "by_extension": {}
+    }
+  },
+  "suspicious_behaviors": {
+    "total_detected": 2,
+    "behaviors": [
+      {
+        "id": 5,
+        "key": "hidden_file_creation",
+        "name": "Hidden File Creation",
+        "description": "Created hidden files or folders",
+        "severity": "medium",
+        "category": "file_system",
+        "timestamp": "2026-04-02T13:50:38.302871",
+        "details": {
+          "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log"
+        }
+      },
+      {
+        "id": 20,
+        "key": "vm_detection",
+        "name": "VM/Sandbox Detection",
+        "description": "Attempted to detect virtual machine or sandbox",
+        "severity": "medium",
+        "category": "anti_analysis",
+        "timestamp": "2026-04-02T13:50:38.303093",
+        "details": {
+          "pid": 35929,
+          "name": "docker",
+          "cmdline": "docker run --rm --name sentinel-analysis-1775118036 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 wine /Users/tanishhh/Desktop/SentinelAI/data/samples/Lockbit.exe /samples/Lockbit.exe >/dev/null 2>&1 || true",
+          "parent_pid": 35927,
+          "create_time": "2026-04-02T13:50:36.064746",
+          "is_root": true
+        }
+      }
+    ],
+    "summary": {
+      "total_detected": 2,
+      "behaviors": [
+        {
+          "id": 5,
+          "key": "hidden_file_creation",
+          "name": "Hidden File Creation",
+          "description": "Created hidden files or folders",
+          "severity": "medium",
+          "category": "file_system",
+          "timestamp": "2026-04-02T13:50:38.302871",
+          "details": {
+            "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log"
+          }
+        },
+        {
+          "id": 20,
+          "key": "vm_detection",
+          "name": "VM/Sandbox Detection",
+          "description": "Attempted to detect virtual machine or sandbox",
+          "severity": "medium",
+          "category": "anti_analysis",
+          "timestamp": "2026-04-02T13:50:38.303093",
+          "details": {
+            "pid": 35929,
+            "name": "docker",
+            "cmdline": "docker run --rm --name sentinel-analysis-1775118036 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 wine /Users/tanishhh/Desktop/SentinelAI/data/samples/Lockbit.exe /samples/Lockbit.exe >/dev/null 2>&1 || true",
+            "parent_pid": 35927,
+            "create_time": "2026-04-02T13:50:36.064746",
+            "is_root": true
+          }
+        }
+      ],
+      "by_severity": {
+        "critical": 0,
+        "high": 0,
+        "medium": 2,
+        "low": 0
+      },
+      "by_category": {
+        "process": 0,
+        "file": 1,
+        "network": 0,
+        "persistence": 0,
+        "anti_analysis": 1
+      }
+    }
+  },
+  "threat_assessment": {
+    "threat_level": "CRITICAL RISK",
+    "risk_score": 97,
+    "confidence": 97,
+    "malware_type": "Ransomware",
+    "detected_family": "LockBit",
+    "description": "Detected 2 suspicious behaviors indicating a Ransomware [LockBit] threat.\nTop indicators:\n\u2022 Hidden File Creation\n\u2022 VM/Sandbox Detection",
+    "impact": "Could lock all your personal files (photos, documents, videos) and make them inaccessible",
+    "recommendations": [
+      "\ud83d\udea8 DO NOT run this file on your main computer",
+      "\ud83d\udd12 Keep regular backups of important files",
+      "\ud83d\uddd1\ufe0f Delete this file immediately",
+      "\ud83d\udee1\ufe0f Run a full system scan with antivirus software"
+    ],
+    "detected_behaviors": 2,
+    "matched_behaviors": [
+      "Known malware family: LockBit",
+      "Static PE analysis confirms ransomware behavior"
+    ],
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "by_category": {
+      "process": 0,
+      "file": 1,
+      "network": 0,
+      "persistence": 0,
+      "anti_analysis": 1
+    }
+  },
+  "generated_at": "2026-04-02T13:50:38.357126"
+}

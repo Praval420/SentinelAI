@@ -17,7 +17,11 @@ from .config import (
     EXECUTION_TIMEOUT,
     GRACEFUL_SHUTDOWN_TIMEOUT,
     FILE_TYPE_HANDLERS,
-    SAFE_MODE
+    SAFE_MODE,
+    USE_DOCKER_ISOLATION,
+    DOCKER_IMAGE_NAME,
+    DOCKER_SANDBOX_USER,
+    DOCKER_TIMEOUT_GRACE
 )
 
 logging.basicConfig(level=logging.WARNING, format='%(message)s')
@@ -70,58 +74,17 @@ class SandboxRunner:
         try:
             self.start_time = datetime.now()
             
-            # Start the process
-            self.process = subprocess.Popen(
-                command,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                stdin=subprocess.PIPE,
-                cwd=file_path.parent if file_path.suffix != '.exe' else None,
-                creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0
-            )
-            
-            self.pid = self.process.pid
-            logger.info(f"✅ Process started with PID: {self.pid}")
-            
-            # Wait for timeout or completion
-            try:
-                stdout, stderr = self.process.communicate(timeout=self.timeout)
-                self.exit_code = self.process.returncode
+            if USE_DOCKER_ISOLATION:
+                exec_result = self._execute_in_docker(file_path, command)
                 self.end_time = datetime.now()
-                
-                logger.info(f"✅ Process completed naturally with exit code: {self.exit_code}")
-                
-            except subprocess.TimeoutExpired:
-                logger.warning(f"⏰ Timeout reached ({self.timeout}s), terminating process...")
-                self._terminate_process()
-                self.end_time = datetime.now()
-                
-                # Get any output that was produced
-                try:
-                    stdout, stderr = self.process.communicate(timeout=1)
-                except:
-                    stdout, stderr = b"", b""
+                return exec_result
             
-            duration = (self.end_time - self.start_time).total_seconds()
-            
-            return {
-                "success": True,
-                "pid": self.pid,
-                "exit_code": self.exit_code,
-                "start_time": self.start_time.isoformat(),
-                "end_time": self.end_time.isoformat(),
-                "duration": duration,
-                "timeout": self.timeout,
-                "terminated_forcefully": self.terminated_forcefully,
-                "stdout": stdout.decode('utf-8', errors='ignore')[:1000],  # Limit output
-                "stderr": stderr.decode('utf-8', errors='ignore')[:1000],
-                "command": ' '.join(command)
-            }
+            # Direct execution fallback (Current behavior)
+            return self._execute_direct(command, file_path)
             
         except Exception as e:
             logger.error(f"❌ Execution failed: {str(e)}")
             self.end_time = datetime.now()
-            
             return {
                 "success": False,
                 "error": str(e),
@@ -129,6 +92,147 @@ class SandboxRunner:
                 "start_time": self.start_time.isoformat() if self.start_time else None,
                 "end_time": self.end_time.isoformat() if self.end_time else None,
             }
+
+    def _execute_direct(self, command: List[str], file_path: Path) -> Dict[str, Any]:
+        """Original direct execution logic using subprocess"""
+        # Start the process
+        self.process = subprocess.Popen(
+            command,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            stdin=subprocess.PIPE,
+            cwd=file_path.parent if file_path.suffix != '.exe' else None,
+            creationflags=subprocess.CREATE_NEW_PROCESS_GROUP if os.name == 'nt' else 0
+        )
+        
+        self.pid = self.process.pid
+        logger.info(f"✅ Process started with PID: {self.pid}")
+        
+        # Wait for timeout or completion
+        try:
+            stdout, stderr = self.process.communicate(timeout=self.timeout)
+            self.exit_code = self.process.returncode
+            self.end_time = datetime.now()
+            
+            logger.info(f"✅ Process completed naturally with exit code: {self.exit_code}")
+            
+        except subprocess.TimeoutExpired:
+            logger.warning(f"⏰ Timeout reached ({self.timeout}s), terminating process...")
+            self._terminate_process()
+            self.end_time = datetime.now()
+            
+            # Get any output that was produced
+            try:
+                stdout, stderr = self.process.communicate(timeout=1)
+            except:
+                stdout, stderr = b"", b""
+        
+        duration = (self.end_time - self.start_time).total_seconds()
+        
+        return {
+            "success": True,
+            "pid": self.pid,
+            "exit_code": self.exit_code,
+            "start_time": self.start_time.isoformat(),
+            "end_time": self.end_time.isoformat(),
+            "duration": duration,
+            "timeout": self.timeout,
+            "terminated_forcefully": self.terminated_forcefully,
+            "stdout": stdout.decode('utf-8', errors='ignore')[:1000],
+            "stderr": stderr.decode('utf-8', errors='ignore')[:1000],
+            "command": ' '.join(command),
+            "isolation": "host"
+        }
+
+    def _execute_in_docker(self, file_path: Path, command: List[str]) -> Dict[str, Any]:
+        """Execute file inside a Docker container for isolation"""
+        logger.info(f"🐳 Starting DOCKER isolation: {file_path.name}")
+        
+
+        # Adjust command for container path (we'll mount to /samples so we don't overwrite /home/Admin)
+        internal_file_path = file_path.name
+        samples_host_path = file_path.parent.resolve()
+        
+        # Clean up strace log from previous run
+        strace_log_path = samples_host_path / ".sentinel_strace.log"
+        if strace_log_path.exists():
+            strace_log_path.unlink()
+        
+        # Build the wine execution command (payload is in /samples)
+        malware_cmd = f"{' '.join(command)} /samples/{internal_file_path}"
+        
+        # Use strace to trace real syscalls from inside the container
+        # -f = follow child processes, -e = filter relevant syscalls, -o = write to shared volume
+        container_script = (
+            f"strace -f "
+            f"-e trace=openat,write,connect,clone,execve,unlinkat,rename "
+            f"-o /samples/.sentinel_strace.log "
+            f"timeout {self.timeout} {malware_cmd} "
+            f">/dev/null 2>&1 || true"
+        )
+        
+        docker_cmd = [
+            "docker", "run", "--rm",
+            "--name", f"sentinel-analysis-{int(time.time())}",
+            "--hostname", "DESKTOP-R7A2K",   # Stealth hostname
+            "--network", "none",              # Total network isolation
+            "--memory", "2g",
+            "--cpus", "2",
+            "--volume", f"{samples_host_path}:/samples:rw",
+            DOCKER_IMAGE_NAME,
+            "/bin/bash", "-c", container_script
+        ]
+
+        logger.info(f"📝 Stealth Docker command: {' '.join(docker_cmd)}")
+        
+        try:
+            # Start docker process
+            self.process = subprocess.Popen(
+                docker_cmd,
+                stdout=subprocess.PIPE,
+                stderr=subprocess.PIPE,
+                stdin=subprocess.PIPE,
+                bufsize=0
+            )
+            
+            # Immediately check if it died
+            time.sleep(0.2)
+            if self.process.poll() is not None:
+                _, stderr = self.process.communicate()
+                raise Exception(f"Docker failed to start: {stderr.decode().strip()}")
+            
+            self.pid = self.process.pid
+            
+            try:
+                stdout, stderr = self.process.communicate(timeout=self.timeout + DOCKER_TIMEOUT_GRACE)
+                self.exit_code = self.process.returncode
+            except subprocess.TimeoutExpired:
+                logger.warning(f"⏰ Docker Timeout reached ({self.timeout}s), killing container...")
+                self.process.kill()
+                container_name = docker_cmd[3]
+                subprocess.run(["docker", "kill", container_name], capture_output=True)
+                stdout, stderr = b"", b"Execution timed out"
+                self.exit_code = 124
+            
+            duration = (datetime.now() - self.start_time).total_seconds()
+            
+            return {
+                "success": True,
+                "pid": self.pid,
+                "exit_code": self.exit_code,
+                "start_time": self.start_time.isoformat(),
+                "end_time": datetime.now().isoformat(),
+                "duration": duration,
+                "timeout": self.timeout,
+                "terminated_forcefully": self.exit_code == 124,
+                "stdout": stdout.decode('utf-8', errors='ignore')[:2000],
+                "stderr": stderr.decode('utf-8', errors='ignore')[:2000],
+                "command": ' '.join(docker_cmd),
+                "isolation": "docker",
+                "strace_log_path": str(strace_log_path),  # Path to strace log for parsing
+            }
+        except Exception as e:
+            raise Exception(f"Docker execution error: {str(e)}")
     
     def _build_command(self, file_path: Path) -> List[str]:
         """

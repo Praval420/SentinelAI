@@ -83,15 +83,19 @@ class HTMLReportGenerator:
             return f"Error generating explanation: {e}"
     
     def _get_threat_level_info(self, level: str) -> Dict[str, str]:
-        """Get visual info for threat level"""
-        levels = {
-            "Safe": {"color": "linear-gradient(135deg, #10b981 0%, #059669 100%)", "label": "SAFE", "icon": "✅", "verdict": "SAFE TO EXECUTE"},
-            "Low": {"color": "linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)", "label": "LOW RISK", "icon": "⚠️", "verdict": "EXECUTE WITH CAUTION"},
-            "Medium": {"color": "linear-gradient(135deg, #f97316 0%, #ea580c 100%)", "label": "MEDIUM RISK", "icon": "⚠️", "verdict": "POTENTIALLY SUSPICIOUS"},
-            "High": {"color": "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)", "label": "HIGH RISK", "icon": "🚨", "verdict": "NOT SAFE TO EXECUTE"},
-            "Critical": {"color": "linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%)", "label": "CRITICAL THREAT", "icon": "🚨", "verdict": "DANGEROUS MALWARE"}
-        }
-        return levels.get(level, levels["Safe"])
+        """Get visual info for threat level. Matches against the actual strings produced by the classifier."""
+        level_upper = level.upper()
+        
+        if "CRITICAL" in level_upper:
+            return {"color": "linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%)", "label": "CRITICAL RISK", "icon": "🚨", "verdict": "DANGEROUS MALWARE — DO NOT EXECUTE"}
+        elif "HIGH" in level_upper:
+            return {"color": "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)", "label": "HIGH RISK", "icon": "🚨", "verdict": "NOT SAFE TO EXECUTE"}
+        elif "MEDIUM" in level_upper:
+            return {"color": "linear-gradient(135deg, #f97316 0%, #ea580c 100%)", "label": "MEDIUM RISK", "icon": "⚠️", "verdict": "POTENTIALLY SUSPICIOUS"}
+        elif "LOW" in level_upper:
+            return {"color": "linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)", "label": "LOW RISK", "icon": "⚠️", "verdict": "EXECUTE WITH CAUTION"}
+        else:
+            return {"color": "linear-gradient(135deg, #10b981 0%, #059669 100%)", "label": "SAFE", "icon": "✅", "verdict": "SAFE TO EXECUTE"}
     
     def _generate_html(
         self, 

@@ -82,8 +82,8 @@ class LLMReportGenerator:
         """Use LLM to analyze the data and generate insights"""
         
         try:
-            import openai
-            openai.api_key = self.api_key
+            import google.generativeai as genai
+            genai.configure(api_key=self.api_key)
             
             # Prepare the prompt
             prompt = self._build_analysis_prompt(
@@ -92,24 +92,23 @@ class LLMReportGenerator:
                 log_content
             )
             
-            # Call LLM
-            response = openai.ChatCompletion.create(
-                model=self.model,
-                messages=[
-                    {
-                        "role": "system",
-                        "content": "You are a cybersecurity expert analyzing malware behavior. Provide clear, actionable insights."
-                    },
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
-                ],
-                temperature=0.3,
-                max_tokens=1500
+            # Call Gemini
+            model = genai.GenerativeModel(
+                self.model,
+                system_instruction="You are a cybersecurity expert analyzing malware behavior. Provide clear, actionable insights."
             )
             
-            analysis_text = response.choices[0].message.content
+            generation_config = genai.types.GenerationConfig(
+                temperature=0.3,
+                max_output_tokens=1500,
+            )
+            
+            response = model.generate_content(
+                prompt,
+                generation_config=generation_config
+            )
+            
+            analysis_text = response.text
             
             return {
                 "enabled": True,

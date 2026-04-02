@@ -1,0 +1,49 @@
+# SentinelAI Sandbox Environment
+FROM --platform=linux/amd64 python:3.11-slim
+
+# Prevent python from writing pyc files and buffering stdout/stderr
+ENV PYTHONDONTWRITEBYTECODE=1
+ENV PYTHONUNBUFFERED=1
+
+# Install system dependencies including Wine for .exe support
+# Also install strace and inotify-tools for in-container behavioral monitoring
+RUN dpkg --add-architecture i386 && apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    python3-dev \
+    wine \
+    wine32 \
+    wine64 \
+    strace \
+    inotify-tools \
+    procps \
+    net-tools \
+    iproute2 \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create a generic 'Admin' user instead of 'sandbox_user' to avoid detection
+RUN useradd -m Admin
+USER Admin
+WORKDIR /home/Admin
+
+# Set Wine environment variables BEFORE running wineboot
+ENV USERNAME=Admin \
+    COMPUTERNAME=DESKTOP-R7A2K \
+    HOME=/home/Admin \
+    WINEPREFIX=/home/Admin/.wine \
+    WINEDEBUG=-all \
+    WINEARCH=win64
+
+# Pre-initialize the Wine prefix so the malware doesn't have to wait for wineboot
+# This is required for kernel32.dll and other Windows DLLs to be available
+RUN wineboot --init 2>/dev/null || true
+
+# Create decoy directory structure to mimic a real Windows/User environment
+RUN mkdir -p /home/Admin/Documents /home/Admin/Desktop /home/Admin/Downloads
+
+# Add decoy files to look like a real person's workstation
+RUN echo "This is a private document with banking info." > /home/Admin/Documents/tax_return_2025.pdf && \
+    echo "Password: password123" > /home/Admin/Desktop/passwords_dont_open.txt && \
+    echo "Report on financial growth and project estimates." > /home/Admin/Documents/budget_v3.xlsx
+
+# Clean up and finalize
+WORKDIR /home/Admin

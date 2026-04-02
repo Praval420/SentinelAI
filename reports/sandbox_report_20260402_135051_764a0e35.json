@@ -1,0 +1,263 @@
+{
+  "scan_id": "764a0e35-d1e2-477f-9a04-a6160d6d6312",
+  "file_info": {
+    "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/ransomware.dll",
+    "name": "ransomware.dll",
+    "size": 5267459,
+    "hash": "1d9427b7739d112e11fefe58ece6d8d3758e10198d978c4cc812a10eaac0941c",
+    "type": ".dll"
+  },
+  "execution_info": {
+    "start_time": "2026-04-02T13:50:45.867811",
+    "end_time": "2026-04-02T13:50:51.473772",
+    "duration": 5.605954,
+    "timeout": 60,
+    "exit_code": 0,
+    "pid": 35964,
+    "terminated_forcefully": false
+  },
+  "events": [
+    {
+      "event_id": "7bcc3225-b3ad-41b0-9ab4-300b04655b4b",
+      "timestamp": "2026-04-02T13:50:46.046556",
+      "event_type": "file_created",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "f038902f-eef0-477d-ab3c-0c2f2aeddffb",
+      "timestamp": "2026-04-02T13:50:46.046612",
+      "event_type": "file_created",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "3c681b54-6806-4908-a33f-e6dffc2d5af6",
+      "timestamp": "2026-04-02T13:50:46.171525",
+      "event_type": "process_created",
+      "category": "process",
+      "severity": "low",
+      "details": {
+        "pid": 35964,
+        "name": "docker",
+        "cmdline": "docker run --rm --name sentinel-analysis-1775118045 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 wine rundll32.exe /Users/tanishhh/Desktop/SentinelAI/data/samples/ransomware.dll /samples/ransomware.dll >/dev/null 2>&1 || true",
+        "parent_pid": 35962,
+        "create_time": "2026-04-02T13:50:45.867951",
+        "is_root": true
+      }
+    },
+    {
+      "event_id": "1037de45-c121-40ee-b200-1e460ca4999d",
+      "timestamp": "2026-04-02T13:50:51.462226",
+      "event_type": "file_modified",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "00a48b54-1230-4516-b815-1239afff64c7",
+      "timestamp": "2026-04-02T13:50:51.462277",
+      "event_type": "file_modified",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    }
+  ],
+  "summary": {
+    "total_events": 5,
+    "processes_created": 0,
+    "files_modified": 0,
+    "network_connections": 0,
+    "dns_queries": 0,
+    "persistence_attempts": 0,
+    "config_changes": 0,
+    "file_write_burst": false
+  },
+  "risk_indicators": [],
+  "detailed_summaries": {
+    "process": {
+      "total_processes": 1,
+      "processes_created": 0,
+      "processes_terminated": 0,
+      "process_tree": [
+        {
+          "pid": 35964,
+          "name": "docker",
+          "cmdline": "docker run --rm --name sentinel-analysis-1775118045 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 wine rundll32.exe /Users/tanishhh/Desktop/SentinelAI/data/samples/ransomware.dll /samples/ransomware.dll >/dev/null 2>&1 || true",
+          "parent_pid": 35962,
+          "create_time": "2026-04-02T13:50:45.867951",
+          "is_root": true
+        }
+      ]
+    },
+    "file": {
+      "total_file_events": 4,
+      "files_created": 2,
+      "files_modified": 2,
+      "files_deleted": 0,
+      "file_write_burst_detected": false
+    },
+    "network": {
+      "total_connections": 0,
+      "unique_remote_ips": 0,
+      "remote_ips": [],
+      "unique_hostnames": [],
+      "dns_queries": 0,
+      "outbound_connections": 0,
+      "inbound_connections": 0
+    },
+    "persistence": {
+      "total_persistence_attempts": 0,
+      "startup_files_created": 0,
+      "startup_files_modified": 0,
+      "monitored_locations": [
+        "/Users/tanishhh/Library/LaunchAgents",
+        "/Library/LaunchAgents",
+        "/Library/LaunchDaemons",
+        "/Users/tanishhh/.config/autostart"
+      ]
+    },
+    "config": {
+      "total_config_changes": 0,
+      "files_created": 0,
+      "files_modified": 0,
+      "by_extension": {}
+    }
+  },
+  "suspicious_behaviors": {
+    "total_detected": 2,
+    "behaviors": [
+      {
+        "id": 5,
+        "key": "hidden_file_creation",
+        "name": "Hidden File Creation",
+        "description": "Created hidden files or folders",
+        "severity": "medium",
+        "category": "file_system",
+        "timestamp": "2026-04-02T13:50:51.745055",
+        "details": {
+          "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log"
+        }
+      },
+      {
+        "id": 20,
+        "key": "vm_detection",
+        "name": "VM/Sandbox Detection",
+        "description": "Attempted to detect virtual machine or sandbox",
+        "severity": "medium",
+        "category": "anti_analysis",
+        "timestamp": "2026-04-02T13:50:51.745268",
+        "details": {
+          "pid": 35964,
+          "name": "docker",
+          "cmdline": "docker run --rm --name sentinel-analysis-1775118045 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 wine rundll32.exe /Users/tanishhh/Desktop/SentinelAI/data/samples/ransomware.dll /samples/ransomware.dll >/dev/null 2>&1 || true",
+          "parent_pid": 35962,
+          "create_time": "2026-04-02T13:50:45.867951",
+          "is_root": true
+        }
+      }
+    ],
+    "summary": {
+      "total_detected": 2,
+      "behaviors": [
+        {
+          "id": 5,
+          "key": "hidden_file_creation",
+          "name": "Hidden File Creation",
+          "description": "Created hidden files or folders",
+          "severity": "medium",
+          "category": "file_system",
+          "timestamp": "2026-04-02T13:50:51.745055",
+          "details": {
+            "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log"
+          }
+        },
+        {
+          "id": 20,
+          "key": "vm_detection",
+          "name": "VM/Sandbox Detection",
+          "description": "Attempted to detect virtual machine or sandbox",
+          "severity": "medium",
+          "category": "anti_analysis",
+          "timestamp": "2026-04-02T13:50:51.745268",
+          "details": {
+            "pid": 35964,
+            "name": "docker",
+            "cmdline": "docker run --rm --name sentinel-analysis-1775118045 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 wine rundll32.exe /Users/tanishhh/Desktop/SentinelAI/data/samples/ransomware.dll /samples/ransomware.dll >/dev/null 2>&1 || true",
+            "parent_pid": 35962,
+            "create_time": "2026-04-02T13:50:45.867951",
+            "is_root": true
+          }
+        }
+      ],
+      "by_severity": {
+        "critical": 0,
+        "high": 0,
+        "medium": 2,
+        "low": 0
+      },
+      "by_category": {
+        "process": 0,
+        "file": 1,
+        "network": 0,
+        "persistence": 0,
+        "anti_analysis": 1
+      }
+    }
+  },
+  "threat_assessment": {
+    "threat_level": "CRITICAL RISK",
+    "risk_score": 96,
+    "confidence": 96,
+    "malware_type": "Ransomware",
+    "detected_family": null,
+    "description": "Detected 2 suspicious behaviors indicating a Ransomware threat.\nTop indicators:\n\u2022 Hidden File Creation\n\u2022 VM/Sandbox Detection",
+    "impact": "Could lock all your personal files (photos, documents, videos) and make them inaccessible",
+    "recommendations": [
+      "\ud83d\udea8 DO NOT run this file on your main computer",
+      "\ud83d\udd12 Keep regular backups of important files",
+      "\ud83d\uddd1\ufe0f Delete this file immediately",
+      "\ud83d\udee1\ufe0f Run a full system scan with antivirus software"
+    ],
+    "detected_behaviors": 2,
+    "matched_behaviors": [
+      "Static PE analysis confirms ransomware behavior"
+    ],
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "by_category": {
+      "process": 0,
+      "file": 1,
+      "network": 0,
+      "persistence": 0,
+      "anti_analysis": 1
+    }
+  },
+  "generated_at": "2026-04-02T13:50:51.859072"
+}

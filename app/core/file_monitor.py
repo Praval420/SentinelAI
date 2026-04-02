@@ -65,6 +65,9 @@ class SandboxFileHandler(FileSystemEventHandler):
     
     def _record_event(self, event_type: str, file_path: str):
         """Record a file system event"""
+        # DEBUG: Print all events to see what's happening
+        # print(f"DEBUG: Event {event_type} on {file_path}")
+        
         # Filter out noise (temp files, system files)
         if self._should_ignore(file_path):
             return
@@ -95,15 +98,46 @@ class SandboxFileHandler(FileSystemEventHandler):
         """Check if file should be ignored"""
         path = Path(file_path)
         
-        # Ignore patterns
+        # Ignore generic temp/system patterns
         ignore_patterns = [
             '.tmp', '.temp', '~', '.lock', '.swp',
             'Thumbs.db', '.DS_Store', 'desktop.ini'
         ]
         
-        # Check if filename matches ignore patterns
+        # Ignore Wine's own internal housekeeping writes
+        # These are NOT malware activity — they are Wine's registry/environment setup
+        wine_noise_patterns = [
+            '.wine',          # Anything inside .wine directory
+            '.reg',           # Wine registry files (system.reg, user.reg, userdef.reg)
+            'wineserver',     # Wine server socket files
+            'dosdevices',     # Wine device symlinks
+        ]
+        
+        # Also ignore macOS system background temp files (not related to malware)
+        system_noise_patterns = [
+            'TemporaryItems',         # macOS Finder temp
+            'duetexpertd',            # macOS system daemon temp files
+            'com.apple.',             # Apple internal temp files
+            'NSIRD_',                 # macOS sandboxed temp files
+            '.xpc.activity2',         # XPC activity temp
+        ]
+        
+        file_str = str(path).lower()
+        file_name = path.name.lower()
+        
+        # Check filename ignore patterns
         for pattern in ignore_patterns:
-            if pattern in path.name.lower():
+            if pattern in file_name:
+                return True
+        
+        # Check Wine noise
+        for pattern in wine_noise_patterns:
+            if pattern in file_str:
+                return True
+        
+        # Check macOS system noise
+        for pattern in system_noise_patterns:
+            if pattern in file_str:
                 return True
         
         return False

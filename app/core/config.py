@@ -5,6 +5,10 @@ Centralized configuration for sandbox execution and monitoring
 
 import os
 from pathlib import Path
+from dotenv import load_dotenv
+
+# Load environment variables from .env file FIRST
+load_dotenv()
 
 # Base directories
 BASE_DIR = Path(__file__).parent.parent.parent
@@ -12,6 +16,8 @@ DATA_DIR = BASE_DIR / "data"
 REPORTS_DIR = BASE_DIR / "reports"
 LOGS_DIR = DATA_DIR / "logs"
 QUARANTINE_DIR = DATA_DIR / "quarantine"
+
+SAMPLES_DIR = DATA_DIR / "samples"
 
 # Create directories if they don't exist
 REPORTS_DIR.mkdir(parents=True, exist_ok=True)
@@ -22,8 +28,8 @@ QUARANTINE_DIR.mkdir(parents=True, exist_ok=True)
 # LLM Configuration
 # ============================================================================
 ENABLE_LLM_ANALYSIS = os.getenv("SENTINELAI_ENABLE_LLM", "false").lower() == "true"
-LLM_API_KEY = os.getenv("OPENAI_API_KEY", None)
-LLM_MODEL = os.getenv("SENTINELAI_LLM_MODEL", "gpt-4")
+LLM_API_KEY = os.getenv("GEMINI_API_KEY", None)
+LLM_MODEL = os.getenv("SENTINELAI_LLM_MODEL", "gemini-1.5-pro")
 
 # ============================================================================
 # Logging Configuration
@@ -32,7 +38,7 @@ ENABLE_BEHAVIOR_LOGGING = True  # Always log suspicious behaviors
 BEHAVIOR_LOG_FORMAT = "detailed"  # "detailed" or "simple"
 
 # Execution settings
-EXECUTION_TIMEOUT = 20  # seconds
+EXECUTION_TIMEOUT = 60  # Increased for Stealth Mode to outwait malware sleep timers
 GRACEFUL_SHUTDOWN_TIMEOUT = 3  # seconds before forceful termination
 
 # Monitoring settings
@@ -43,14 +49,17 @@ FILE_WRITE_BURST_WINDOW = 2  # seconds
 
 import tempfile
 
-# Monitored directories (relative to system)
+# Monitored directories — kept focused to avoid macOS system background noise
+# /tmp and other macOS daemon dirs (ContextStoreAgent, duetexpertd etc.) are excluded
 MONITORED_DIRS = [
-    os.path.expanduser("~/Desktop"),
-    os.path.expanduser("~/Documents"),
-    tempfile.gettempdir(),
-    os.path.expandvars("%TEMP%") if os.name == 'nt' else "/tmp",
-    os.path.expandvars("%APPDATA%") if os.name == 'nt' else os.path.expanduser("~/.config"),
+    SAMPLES_DIR,                              # Docker mount — primary malware activity source
+    os.path.expanduser("~/Desktop"),          # Common drop location
+    os.path.expanduser("~/Documents"),        # Common target for ransomware
+    os.path.expandvars("%TEMP%") if os.name == 'nt' else None,  # Windows only
+    os.path.expandvars("%APPDATA%") if os.name == 'nt' else None,
 ]
+# Filter out None entries (macOS skips Windows-only paths)
+MONITORED_DIRS = [d for d in MONITORED_DIRS if d is not None]
 
 # Windows-specific monitored locations
 if os.name == 'nt':
@@ -83,7 +92,7 @@ else:
 
 # Output paths (legacy compatibility)
 PROJECT_ROOT = BASE_DIR
-SAMPLES_DIR = DATA_DIR / "samples"
+PROJECT_ROOT = BASE_DIR
 
 # Create directories if they don't exist
 for directory in [DATA_DIR, LOGS_DIR, REPORTS_DIR, QUARANTINE_DIR, SAMPLES_DIR]:
@@ -126,12 +135,21 @@ CONFIG_FILE_EXTENSIONS = [
 import shutil
 import platform
 
-# Detect if wine64 is available (for running .exe on macOS/Linux)
+# Detection if wine64 is available (for running .exe on host)
 has_wine = shutil.which("wine64") is not None
 is_mac = platform.system() == "Darwin"
 
+# Docker Isolation Settings
+USE_DOCKER_ISOLATION = True # Force enabled for analysis
+DOCKER_IMAGE_NAME = "sentinelai-sandbox"
+DOCKER_SANDBOX_USER = "Admin" # Changed from 'sandbox_user' to look like a standard system user
+DOCKER_TIMEOUT_GRACE = 2 # Extra seconds for docker to stop gracefully
+
+# In Docker (Linux), we always use 'wine' for windows binaries
 FILE_TYPE_HANDLERS = {
-    ".exe": ["wine64"] if (is_mac and has_wine) else None,
+    ".exe": ["wine"] if (USE_DOCKER_ISOLATION or (is_mac and has_wine)) else None,
+    ".com": ["wine"] if (USE_DOCKER_ISOLATION or (is_mac and has_wine)) else None,
+    ".dll": ["wine", "rundll32.exe"] if (USE_DOCKER_ISOLATION or (is_mac and has_wine)) else None,
     ".bat": ["cmd.exe", "/c"],
     ".cmd": ["cmd.exe", "/c"],
     ".ps1": ["powershell.exe", "-ExecutionPolicy", "Bypass", "-File"],
@@ -143,3 +161,5 @@ FILE_TYPE_HANDLERS = {
 
 # Safe execution mode (for testing)
 SAFE_MODE = True  # Set to False for actual malware analysis
+
+
