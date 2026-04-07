@@ -58,7 +58,11 @@ class RuntimeObserver:
         self.config_monitor: Optional[ConfigMonitor] = None
         self.shared_observer: Optional[Observer] = None
         self.html_report_path: Optional[Path] = None
+        self.ai_explanation: Optional[str] = None
+        from .config import LLM_API_KEY, LLM_MODEL
+        from .llm_report_generator import LLMReportGenerator
         self.classifier = MalwareClassifier()
+        self.llm_generator = LLMReportGenerator(api_key=LLM_API_KEY, model=LLM_MODEL)
         
     def observe(self, file_path: str) -> Dict[str, Any]:
         """
@@ -254,8 +258,13 @@ class RuntimeObserver:
         # ── Step 2: Strace dynamic analysis (real syscalls from inside Docker) ──
         strace_data = {}
         strace_log = exec_result.get("strace_log_path", "")
+        strace_raw_content = ""
         if strace_log:
             try:
+                # Read raw content for LLM before parsing/deleting
+                if Path(strace_log).exists():
+                    strace_raw_content = Path(strace_log).read_text(errors="ignore")
+
                 from .strace_parser import StraceParser
                 parser = StraceParser()
                 strace_data = parser.parse_log(strace_log)
@@ -293,12 +302,17 @@ class RuntimeObserver:
         report["summary"]["network_connections"] = raw_summary.get("network_connections", 0)
         report["summary"]["processes_created"] = raw_summary.get("processes_created", 0)
         
-        # Add behavior analysis to report
         report["suspicious_behaviors"] = {
             "total_detected": len(suspicious_behaviors),
             "behaviors": suspicious_behaviors,
             "summary": behavior_summary
         }
+        
+        # Add AI analysis using raw strace logs
+        logger.info("🤖 Generating AI behavior analysis from raw logs...")
+        llm_report = self.llm_generator.generate_report(report, suspicious_behaviors, strace_raw_content)
+        report["llm_analysis"] = llm_report.get("llm_analysis", {})
+        
         report["threat_assessment"] = threat_assessment
         report["generated_at"] = datetime.now().isoformat()
         
@@ -382,8 +396,6 @@ class RuntimeObserver:
 
         return {
             "threat_level":      threat_info["label"],
-            "risk_score":        classification["confidence"],  # raw score from classifier
-            "confidence":        round(confidence, 1),
             "malware_type":      classification["info"]["name"],
             "detected_family":   classification.get("detected_family"),
             "description":       description,
@@ -641,9 +653,8 @@ class RuntimeObserver:
         threat_assessment = report.get("threat_assessment", {})
         if threat_assessment:
             level = threat_assessment.get("threat_level", "Unknown")
-            confidence = threat_assessment.get("confidence", 0)
             malware_type = threat_assessment.get("malware_type", "Unknown")
-            print(f"\n🛡️  THREAT ASSESSMENT: {level} ({confidence}% confidence)")
+            print(f"\n🛡️  THREAT ASSESSMENT: {level}")
             print(f"📋 Malware Type: {malware_type}")
         
         if risk_indicators:

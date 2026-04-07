@@ -120,8 +120,18 @@ class LLMReportGenerator:
             }
             
         except Exception as e:
-            logger.error(f"LLM analysis failed: {str(e)}")
-            return self._generate_fallback_analysis(sandbox_report, suspicious_behaviors)
+            error_msg = str(e)
+            if "429" in error_msg or "quota" in error_msg.lower():
+                msg = "RATE LIMIT EXCEEDED: Your Gemini API quota for the day has been reached. Please check your plan at ai.google.dev or try again later."
+            elif "400" in error_msg or "invalid" in error_msg.lower():
+                msg = "INVALID API KEY: The Gemini API key provided is invalid. Please check your .env file."
+            else:
+                msg = f"LLM analysis failed: {error_msg}"
+            
+            logger.error(msg)
+            result = self._generate_fallback_analysis(sandbox_report, suspicious_behaviors)
+            result["analysis"] = f"### [ ! ] AI ANALYSIS UNAVAILABLE\n\n{msg}\n\n--- Fallback to rule-based analysis ---\n\n{result.get('analysis', '')}"
+            return result
     
     def _build_analysis_prompt(
         self,
@@ -158,16 +168,24 @@ SUSPICIOUS BEHAVIORS DETECTED ({len(suspicious_behaviors)}):
             if behavior.get('details'):
                 prompt += f"\n  Details: {json.dumps(behavior['details'], indent=2)}"
         
+        if log_content:
+            # Include a snippet of the raw log if it's too long
+            log_snippet = log_content
+            if len(log_snippet) > 8000:
+                log_snippet = log_snippet[:4000] + "\n... [SNIP] ...\n" + log_snippet[-4000:]
+            
+            prompt += f"\n\nRAW EXECUTION LOG (STRACE PERFORMANCE): \n```\n{log_snippet}\n```"
+
         prompt += """
 
 Please provide:
-1. THREAT ASSESSMENT: Overall threat level (Safe/Low/Medium/High/Critical) and confidence
-2. KEY FINDINGS: 3-5 most important observations
-3. MALWARE TYPE: What type of malware this appears to be
-4. ATTACK CHAIN: Describe the attack sequence
-5. RECOMMENDATIONS: Specific actions to take
+1. DETAILED BEHAVIORAL ANALYSIS: Explain what the malware is actually doing based on the raw logs and suspicious behaviors.
+2. KEY FINDINGS: 3-5 most important observations.
+3. MALWARE TYPE/CLASSIFICATION: What specific type of malware this is (e.g., Trojan, Ransomware, Spyware, etc.) and why.
+4. NETWORK ACTIVITY: Identify any ports it's opening or trying to open.
+5. RECOMMENDATIONS: Specific actions to take.
 
-Be concise but thorough. Focus on actionable insights."""
+Be concise but thorough. Focus on actionable insights from the raw behavior."""
         
         return prompt
     
@@ -186,19 +204,14 @@ Be concise but thorough. Focus on actionable insights."""
         
         if critical_count >= 2:
             threat_level = "Critical"
-            confidence = 90
         elif critical_count >= 1 or high_count >= 3:
             threat_level = "High"
-            confidence = 80
         elif high_count >= 1:
             threat_level = "Medium"
-            confidence = 70
         elif len(suspicious_behaviors) > 0:
             threat_level = "Low"
-            confidence = 60
         else:
             threat_level = "Safe"
-            confidence = 95
         
         # Generate key findings
         key_findings = []
@@ -237,7 +250,7 @@ Be concise but thorough. Focus on actionable insights."""
             ])
         
         analysis_text = f"""
-THREAT ASSESSMENT: {threat_level} Risk ({confidence}% confidence)
+THREAT ASSESSMENT: {threat_level} Risk
 
 KEY FINDINGS:
 {chr(10).join(f'• {finding}' for finding in key_findings)}
@@ -254,8 +267,7 @@ RECOMMENDATIONS:
             "model": "rule-based",
             "analysis": analysis_text.strip(),
             "threat_assessment": {
-                "level": threat_level,
-                "confidence": confidence
+                "level": threat_level
             },
             "key_findings": key_findings,
             "recommendations": recommendations
@@ -267,15 +279,15 @@ RECOMMENDATIONS:
         analysis_lower = analysis.lower()
         
         if "critical" in analysis_lower:
-            return {"level": "Critical", "confidence": 90}
+            return {"level": "Critical"}
         elif "high" in analysis_lower:
-            return {"level": "High", "confidence": 80}
+            return {"level": "High"}
         elif "medium" in analysis_lower:
-            return {"level": "Medium", "confidence": 70}
+            return {"level": "Medium"}
         elif "low" in analysis_lower:
-            return {"level": "Low", "confidence": 60}
+            return {"level": "Low"}
         else:
-            return {"level": "Safe", "confidence": 50}
+            return {"level": "Safe"}
     
     def _extract_key_findings(self, analysis: str) -> List[str]:
         """Extract key findings from LLM analysis"""
@@ -327,23 +339,18 @@ RECOMMENDATIONS:
         """Summarize suspicious behaviors"""
         if not behaviors:
             return {
-                "message": "No suspicious behaviors detected",
-                "risk_score": 0
+                "message": "No suspicious behaviors detected"
             }
-        
-        # Calculate risk score
-        severity_weights = {"critical": 10, "high": 5, "medium": 2, "low": 1}
-        risk_score = sum(severity_weights.get(b["severity"], 0) for b in behaviors)
-        risk_score = min(100, risk_score * 2)  # Scale to 0-100
         
         categories = {}
         for behavior in behaviors:
             cat = behavior["category"]
             categories[cat] = categories.get(cat, 0) + 1
         
+        severity_weights = {"critical": 10, "high": 5, "medium": 2, "low": 1}
+        
         return {
             "message": f"{len(behaviors)} suspicious behaviors detected",
-            "risk_score": risk_score,
             "by_category": categories,
             "most_severe": max(behaviors, key=lambda b: severity_weights.get(b["severity"], 0))
         }

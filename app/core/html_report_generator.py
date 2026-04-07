@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 from datetime import datetime
 from typing import Dict, Any, List
+from app.core.config import LLM_MODEL, LLM_API_KEY
 
 
 class HTMLReportGenerator:
@@ -63,35 +64,40 @@ class HTMLReportGenerator:
         except ImportError:
             return "Please install 'google-generativeai' to enable AI explanations."
         
-        api_key = os.getenv("GEMINI_API_KEY")
+        api_key = LLM_API_KEY
         if not api_key:
             return "GEMINI_API_KEY environment variable is not set. Please set it to enable AI explanations."
         
         try:
             genai.configure(api_key=api_key)
-            model = genai.GenerativeModel("gemini-1.5-pro")
+            model = genai.GenerativeModel(LLM_MODEL)
             
             behaviors_list = suspicious_behaviors.get("behaviors", [])
             if not behaviors_list:
                 return "No suspicious behaviors detected to analyze."
             
-            prompt = f"Here are the logs of what a file is trying to do:\n{json.dumps(behaviors_list, indent=2)}\n\nPlease interpret these logs and explain to the user in simple language what this file is trying to do."
+            prompt = f"Translate these malware sandbox behaviors into a single, VERY brief paragraph (max 2-3 sentences) explaining exactly what this file is trying to do. Be direct and concise. Do NOT use introductory filler. Start directly with the summary:\n{json.dumps(behaviors_list, indent=2)}"
             
             response = model.generate_content(prompt)
             return response.text
         except Exception as e:
-            return f"Error generating explanation: {e}"
+            error_msg = str(e)
+            if "429" in error_msg or "quota" in error_msg.lower():
+                return "RATE LIMIT EXCEEDED: Your Gemini API quota for the day has been reached. Please check your plan at ai.google.dev or try again later."
+            elif "400" in error_msg or "invalid" in error_msg.lower():
+                return "INVALID API KEY: The Gemini API key provided is invalid. Please check your .env file."
+            return f"Error generating explanation: {error_msg}"
     
     def _get_threat_level_info(self, level: str) -> Dict[str, str]:
         """Get visual info for threat level. Matches against the actual strings produced by the classifier."""
         level_upper = level.upper()
         
         if "CRITICAL" in level_upper:
-            return {"color": "linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%)", "label": "CRITICAL RISK", "icon": "🚨", "verdict": "DANGEROUS MALWARE — DO NOT EXECUTE"}
+            return {"color": "linear-gradient(135deg, #991b1b 0%, #7f1d1d 100%)", "label": "MALWARE DETECTED", "icon": "🚨", "verdict": "CRITICAL MALWARE — DO NOT EXECUTE"}
         elif "HIGH" in level_upper:
-            return {"color": "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)", "label": "HIGH RISK", "icon": "🚨", "verdict": "NOT SAFE TO EXECUTE"}
+            return {"color": "linear-gradient(135deg, #ef4444 0%, #dc2626 100%)", "label": "MALWARE DETECTED", "icon": "🚨", "verdict": "MALWARE — NOT SAFE TO EXECUTE"}
         elif "MEDIUM" in level_upper:
-            return {"color": "linear-gradient(135deg, #f97316 0%, #ea580c 100%)", "label": "MEDIUM RISK", "icon": "⚠️", "verdict": "POTENTIALLY SUSPICIOUS"}
+            return {"color": "linear-gradient(135deg, #f97316 0%, #ea580c 100%)", "label": "POTENTIAL MALWARE", "icon": "⚠️", "verdict": "SUSPICIOUS ACTIVITY"}
         elif "LOW" in level_upper:
             return {"color": "linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)", "label": "LOW RISK", "icon": "⚠️", "verdict": "EXECUTE WITH CAUTION"}
         else:
@@ -132,6 +138,7 @@ class HTMLReportGenerator:
         timeline_html = self._generate_timeline_html(report.get("events", []))
         ioc_html = self._generate_ioc_section(report)
         score_breakdown_html = self._generate_score_breakdown_html(threat_assessment)
+        characteristics_html = self._generate_characteristics_html(threat_assessment.get("matched_behaviors", []))
         
         html = f"""
 <!DOCTYPE html>
@@ -485,7 +492,7 @@ class HTMLReportGenerator:
                 <div class="verdict-details">
                     <div class="sub">VULNERABILITY ASSESSMENT</div>
                     <h2>{threat_level['verdict']}</h2>
-                    <div class="sub">Classification: {malware_type} | Confidence: {confidence}%</div>
+                    <div class="sub">Classification: {malware_type}</div>
                 </div>
             </div>
             
@@ -513,10 +520,7 @@ class HTMLReportGenerator:
                             </div>
                         </div>
                         
-                        <div class="score-bar-container">
-                            <div class="label" style="font-size: 0.8em; font-weight: 700; margin-bottom: 5px;">BEHAVIORAL RISK SCORE: {threat_assessment.get('risk_score', 0)}/100</div>
-                            {score_breakdown_html}
-                        </div>
+                        <!-- Risk score removed as per user request -->
                     </div>
                     
                     <div class="section-box">
@@ -546,10 +550,15 @@ class HTMLReportGenerator:
                 </div>
             </div>
             
-            <!-- AI Explanation -->
-            <div class="ai-box section">
+            <!-- Behavioral Characteristics -->
+            {characteristics_html}
+
+            <!-- AI Detailed Analysis -->
+            <div class="ai-box section" style="margin-top: 30px;">
                 <div class="ai-header"><span>🤖</span> SENTINEL AI ANALYSIS</div>
-                <div class="ai-content">{ai_explanation}</div>
+                <div class="ai-content">
+                    {report.get('llm_analysis', {}).get('analysis', ai_explanation)}
+                </div>
             </div>
             
             <!-- Indicators of Compromise -->
@@ -582,6 +591,24 @@ class HTMLReportGenerator:
 """
         return html
     
+    def _generate_characteristics_html(self, matched_behaviors: List[str]) -> str:
+        """Generate HTML for behavioral signature matches"""
+        if not matched_behaviors:
+            return ""
+            
+        behaviors_html = ""
+        for behavior in matched_behaviors:
+            behaviors_html += f'<div style="margin-bottom: 8px;">• {behavior}</div>'
+            
+        return f"""
+        <div class="ai-box section" style="margin-top: 30px; background: #fefce8; border-color: #fef08a;">
+            <div class="ai-header" style="color: #854d0e;"><span>⚖️</span> BEHAVIORAL CHARACTERISTICS</div>
+            <div class="ai-content" style="color: #713f12;">
+                {behaviors_html}
+            </div>
+        </div>
+        """
+
     def _generate_timeline_html(self, events: List[Dict[str, Any]]) -> str:
         """Generate structured timeline items"""
         if not events:

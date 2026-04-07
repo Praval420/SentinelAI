@@ -29,7 +29,7 @@ QUARANTINE_DIR.mkdir(parents=True, exist_ok=True)
 # ============================================================================
 ENABLE_LLM_ANALYSIS = os.getenv("SENTINELAI_ENABLE_LLM", "false").lower() == "true"
 LLM_API_KEY = os.getenv("GEMINI_API_KEY", None)
-LLM_MODEL = os.getenv("SENTINELAI_LLM_MODEL", "gemini-1.5-pro")
+LLM_MODEL = os.getenv("SENTINELAI_LLM_MODEL", "gemini-3-flash-preview")
 
 # ============================================================================
 # Logging Configuration
@@ -38,7 +38,7 @@ ENABLE_BEHAVIOR_LOGGING = True  # Always log suspicious behaviors
 BEHAVIOR_LOG_FORMAT = "detailed"  # "detailed" or "simple"
 
 # Execution settings
-EXECUTION_TIMEOUT = 60  # Increased for Stealth Mode to outwait malware sleep timers
+EXECUTION_TIMEOUT = 180  # Increased to allow malware to 'run completely' as requested
 GRACEFUL_SHUTDOWN_TIMEOUT = 3  # seconds before forceful termination
 
 # Monitoring settings

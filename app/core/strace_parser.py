@@ -49,6 +49,11 @@ class StraceParser:
         execve_calls: List[str] = []
         persistence_paths: List[str] = []
         suspicious_file_writes: set = set()
+        
+        # New tracked indicators
+        injection_attempts: int = 0
+        anti_debug_attempts: int = 0
+        privilege_escalations: int = 0
 
         fd_to_path: Dict[int, str] = {}
 
@@ -111,6 +116,19 @@ class StraceParser:
                 if not self._is_wine_noise(exe):
                     execve_calls.append(exe)
 
+            # ── mprotect / mmap (Potential Code Injection) ──────────────────
+            # Look for PROT_EXEC changes on existing memory regions
+            if "mprotect(" in line and "PROT_EXEC" in line:
+                injection_attempts += 1
+            
+            # ── ptrace (Anti-Debugging) ─────────────────────────────────────
+            if "ptrace(" in line:
+                anti_debug_attempts += 1
+                
+            # ── setreuid / setuid (Privilege Escalation) ────────────────────
+            if "setuid(" in line or "setreuid(" in line:
+                privilege_escalations += 1
+
             # ── Persistence paths (registry-like or startup) ─────────────────
             persist_keywords = [
                 "CurrentVersion/Run", "Startup", "autorun", "AppData/Roaming",
@@ -137,8 +155,13 @@ class StraceParser:
                 if not self._is_wine_noise(e) and e not in ["/usr/lib/wine/wine", "/usr/bin/wine"]
             ),
             "file_write_burst": file_write_burst,
-            "vm_detection": False,  # Will be set by suspicious_behavior_detector
-            "debugger_detection": False,
+            "vm_detection": False,
+            "debugger_detection": anti_debug_attempts > 0,
+            
+            # Advanced behavioral flags
+            "process_injection": injection_attempts > 0,
+            "privilege_escalation": privilege_escalations > 0,
+            
             # Raw lists for display in report
             "_suspicious_files": list(suspicious_file_writes.union(files_written))[:20],
             "_network_ips": [],
