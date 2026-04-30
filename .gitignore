@@ -70,3 +70,8 @@ data/quarantine/*
 data/samples/.wine/
 data/samples/*.log
 data/samples/lockbit_out
+
+# Docker delivery artifacts (too large for GitHub)
+SentinelAI_Delivery/
+*.tar.gz
+*.tar

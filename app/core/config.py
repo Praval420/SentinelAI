@@ -10,6 +10,17 @@ from dotenv import load_dotenv
 # Load environment variables from .env file FIRST
 load_dotenv()
 
+# Ensure common binary paths are in the environment PATH (important for macOS)
+import os
+import platform
+if platform.system() == "Darwin":
+    common_paths = ["/usr/local/bin", "/opt/homebrew/bin", "/Applications/Docker.app/Contents/Resources/bin"]
+    current_path = os.environ.get("PATH", "")
+    for p in common_paths:
+        if p not in current_path:
+            current_path = f"{p}:{current_path}"
+    os.environ["PATH"] = current_path
+
 # Base directories
 BASE_DIR = Path(__file__).parent.parent.parent
 DATA_DIR = BASE_DIR / "data"
@@ -160,6 +171,6 @@ FILE_TYPE_HANDLERS = {
 }
 
 # Safe execution mode (for testing)
-SAFE_MODE = True  # Set to False for actual malware analysis
+SAFE_MODE = False  # Actual malware analysis mode — runs file in Docker sandbox
 
 

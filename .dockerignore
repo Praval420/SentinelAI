@@ -1,0 +1,41 @@
+# Version control
+.git
+.gitignore
+
+# Python virtual environments
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+
+# Generated output (not part of source)
+reports/sandbox_report_*.html
+reports/sandbox_report_*.json
+data/logs/behavior_log_*.txt
+
+# Large binary artifacts
+*.tar
+*.tar.gz
+*.tar.zip
+*.zip
+
+# Sandbox Docker image (built separately)
+sentinelai-sandbox.tar
+sentinelai-sandbox.tar.zip
+
+# macOS
+.DS_Store
+
+# Environment secrets
+.env
+
+# Wine prefix (huge and sandbox-only)
+data/samples/.wine/
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp

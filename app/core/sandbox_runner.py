@@ -172,7 +172,7 @@ class SandboxRunner:
         )
         
         docker_cmd = [
-            "docker", "run", "--rm",
+            "docker", "run",  # NOTE: --rm removed so container stays in Docker Desktop for log inspection
             "--name", f"sentinel-analysis-{int(time.time())}",
             "--hostname", "DESKTOP-R7A2K",   # Stealth hostname
             "--network", "none",              # Total network isolation

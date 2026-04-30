@@ -1,0 +1,276 @@
+{
+  "scan_id": "e8488f42-4b36-45c2-8098-33c1f6e03cc0",
+  "file_info": {
+    "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/benign_script.py",
+    "name": "benign_script.py",
+    "size": 1218,
+    "hash": "5ed9f771c5cd05d02b6f9a29f08bb99c943874ac0314f8e737cfa93286c69c2b",
+    "type": ".py"
+  },
+  "execution_info": {
+    "start_time": "2026-04-30T11:03:59.440683",
+    "end_time": "2026-04-30T11:03:59.967765",
+    "duration": 0.52707,
+    "timeout": 60,
+    "exit_code": 0,
+    "pid": 60667,
+    "terminated_forcefully": false
+  },
+  "events": [
+    {
+      "event_id": "6d08b048-8d0c-40af-9dcf-9770b9f0ed81",
+      "timestamp": "2026-04-30T11:03:59.648770",
+      "event_type": "process_created",
+      "category": "process",
+      "severity": "low",
+      "details": {
+        "pid": 60667,
+        "name": "docker",
+        "cmdline": "docker run --name sentinel-analysis-1777527239 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 python3 /Users/tanishhh/Desktop/SentinelAI/data/samples/benign_script.py /samples/benign_script.py >/dev/null 2>&1 || true",
+        "parent_pid": 60665,
+        "create_time": "2026-04-30T11:03:59.440813",
+        "is_root": true
+      }
+    },
+    {
+      "event_id": "4cc871b4-a262-4690-bfe5-49d36a22b06a",
+      "timestamp": "2026-04-30T11:03:59.786501",
+      "event_type": "file_created",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "d7f186fe-9cfc-4629-af22-5f8e3acc2a35",
+      "timestamp": "2026-04-30T11:03:59.786557",
+      "event_type": "file_created",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "62768851-ab07-4082-8462-2a0920fc6db3",
+      "timestamp": "2026-04-30T11:03:59.950315",
+      "event_type": "file_modified",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    },
+    {
+      "event_id": "2d218ef2-178b-4699-a781-ca5e06122bf5",
+      "timestamp": "2026-04-30T11:03:59.950406",
+      "event_type": "file_modified",
+      "category": "file",
+      "severity": "low",
+      "details": {
+        "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log",
+        "name": ".sentinel_strace.log",
+        "directory": "/Users/tanishhh/Desktop/SentinelAI/data/samples",
+        "extension": ".log"
+      }
+    }
+  ],
+  "summary": {
+    "total_events": 5,
+    "processes_created": 0,
+    "files_modified": 0,
+    "network_connections": 0,
+    "dns_queries": 0,
+    "persistence_attempts": 0,
+    "config_changes": 0,
+    "file_write_burst": false
+  },
+  "risk_indicators": [],
+  "detailed_summaries": {
+    "process": {
+      "total_processes": 1,
+      "processes_created": 0,
+      "processes_terminated": 0,
+      "process_tree": [
+        {
+          "pid": 60667,
+          "name": "docker",
+          "cmdline": "docker run --name sentinel-analysis-1777527239 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 python3 /Users/tanishhh/Desktop/SentinelAI/data/samples/benign_script.py /samples/benign_script.py >/dev/null 2>&1 || true",
+          "parent_pid": 60665,
+          "create_time": "2026-04-30T11:03:59.440813",
+          "is_root": true
+        }
+      ]
+    },
+    "file": {
+      "total_file_events": 4,
+      "files_created": 2,
+      "files_modified": 2,
+      "files_deleted": 0,
+      "file_write_burst_detected": false
+    },
+    "network": {
+      "total_connections": 0,
+      "unique_remote_ips": 0,
+      "remote_ips": [],
+      "unique_hostnames": [],
+      "dns_queries": 0,
+      "outbound_connections": 0,
+      "inbound_connections": 0
+    },
+    "persistence": {
+      "total_persistence_attempts": 0,
+      "startup_files_created": 0,
+      "startup_files_modified": 0,
+      "monitored_locations": [
+        "/Users/tanishhh/Library/LaunchAgents",
+        "/Library/LaunchAgents",
+        "/Library/LaunchDaemons",
+        "/Users/tanishhh/.config/autostart"
+      ]
+    },
+    "config": {
+      "total_config_changes": 0,
+      "files_created": 0,
+      "files_modified": 0,
+      "by_extension": {}
+    }
+  },
+  "suspicious_behaviors": {
+    "total_detected": 2,
+    "behaviors": [
+      {
+        "id": 5,
+        "key": "hidden_file_creation",
+        "name": "Hidden File Creation",
+        "description": "Created hidden files or folders",
+        "severity": "medium",
+        "category": "file_system",
+        "timestamp": "2026-04-30T11:04:00.167526",
+        "details": {
+          "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log"
+        }
+      },
+      {
+        "id": 20,
+        "key": "vm_detection",
+        "name": "VM/Sandbox Detection",
+        "description": "Attempted to detect virtual machine or sandbox",
+        "severity": "medium",
+        "category": "anti_analysis",
+        "timestamp": "2026-04-30T11:04:00.167718",
+        "details": {
+          "pid": 60667,
+          "name": "docker",
+          "cmdline": "docker run --name sentinel-analysis-1777527239 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 python3 /Users/tanishhh/Desktop/SentinelAI/data/samples/benign_script.py /samples/benign_script.py >/dev/null 2>&1 || true",
+          "parent_pid": 60665,
+          "create_time": "2026-04-30T11:03:59.440813",
+          "is_root": true
+        }
+      }
+    ],
+    "summary": {
+      "total_detected": 2,
+      "behaviors": [
+        {
+          "id": 5,
+          "key": "hidden_file_creation",
+          "name": "Hidden File Creation",
+          "description": "Created hidden files or folders",
+          "severity": "medium",
+          "category": "file_system",
+          "timestamp": "2026-04-30T11:04:00.167526",
+          "details": {
+            "path": "/Users/tanishhh/Desktop/SentinelAI/data/samples/.sentinel_strace.log"
+          }
+        },
+        {
+          "id": 20,
+          "key": "vm_detection",
+          "name": "VM/Sandbox Detection",
+          "description": "Attempted to detect virtual machine or sandbox",
+          "severity": "medium",
+          "category": "anti_analysis",
+          "timestamp": "2026-04-30T11:04:00.167718",
+          "details": {
+            "pid": 60667,
+            "name": "docker",
+            "cmdline": "docker run --name sentinel-analysis-1777527239 --hostname DESKTOP-R7A2K --network none --memory 2g --cpus 2 --volume /Users/tanishhh/Desktop/SentinelAI/data/samples:/samples:rw sentinelai-sandbox /bin/bash -c strace -f -e trace=openat,write,connect,clone,execve,unlinkat,rename -o /samples/.sentinel_strace.log timeout 60 python3 /Users/tanishhh/Desktop/SentinelAI/data/samples/benign_script.py /samples/benign_script.py >/dev/null 2>&1 || true",
+            "parent_pid": 60665,
+            "create_time": "2026-04-30T11:03:59.440813",
+            "is_root": true
+          }
+        }
+      ],
+      "by_severity": {
+        "critical": 0,
+        "high": 0,
+        "medium": 2,
+        "low": 0
+      },
+      "by_category": {
+        "process": 0,
+        "file": 1,
+        "network": 0,
+        "persistence": 0,
+        "anti_analysis": 1
+      }
+    }
+  },
+  "llm_analysis": {
+    "enabled": false,
+    "model": "rule-based",
+    "analysis": "### [ ! ] AI ANALYSIS UNAVAILABLE\n\nINVALID API KEY: The Gemini API key provided is invalid. Please check your .env file.\n\n--- Fallback to rule-based analysis ---\n\nTHREAT ASSESSMENT: Low Risk\n\nKEY FINDINGS:\n\u2022 No significant malicious activity detected\n\nDETECTED BEHAVIORS:\n\u2022 [MEDIUM] Hidden File Creation\n\u2022 [MEDIUM] VM/Sandbox Detection\n\nRECOMMENDATIONS:\n\u2705 File appears safe based on observed behavior\n\ud83d\udca1 Always verify files from trusted sources\n\ud83d\udd04 Keep antivirus definitions updated",
+    "threat_assessment": {
+      "level": "Low"
+    },
+    "key_findings": [
+      "No significant malicious activity detected"
+    ],
+    "recommendations": [
+      "\u2705 File appears safe based on observed behavior",
+      "\ud83d\udca1 Always verify files from trusted sources",
+      "\ud83d\udd04 Keep antivirus definitions updated"
+    ]
+  },
+  "threat_assessment": {
+    "threat_level": "MEDIUM RISK",
+    "malware_type": "Evasive Malware",
+    "detected_family": null,
+    "description": "Detected 2 suspicious behaviors indicating a Evasive Malware threat.\nTop indicators:\n\u2022 Hidden File Creation\n\u2022 VM/Sandbox Detection",
+    "impact": "This file is deliberately trying to hide from security software to perform actions later",
+    "recommendations": [
+      "\u26a0\ufe0f Exercise caution with this file",
+      "\ud83d\uddd1\ufe0f Consider removing it if you don't trust the source"
+    ],
+    "detected_behaviors": 2,
+    "matched_behaviors": [
+      "Matched behavior signature: Anti-Analysis / Evasive",
+      "  \u2514\u2500 Detected specific attempts to identify and bypass analysis environments."
+    ],
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 2,
+      "low": 0
+    },
+    "by_category": {
+      "process": 0,
+      "file": 1,
+      "network": 0,
+      "persistence": 0,
+      "anti_analysis": 1
+    }
+  },
+  "generated_at": "2026-04-30T11:04:01.762893"
+}
